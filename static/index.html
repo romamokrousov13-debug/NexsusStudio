@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Мои игры</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #0f0c15);
+    --card: var(--tg-theme-secondary-bg-color, rgba(255,255,255,0.06));
+    --text: var(--tg-theme-text-color, #ffffff);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --accent: #ff7a00;
+    --accent-2: #ff3c00;
+    --border: rgba(255,255,255,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow-x: hidden; }
+  body {
+    background: radial-gradient(120% 60% at 50% -10%, rgba(255,122,0,.16), transparent 60%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+    padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+    user-select: none;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+    text-align: center;
+    font-size: 20px; font-weight: 700;
+    border-bottom: 1px solid var(--border);
+  }
+  header small { display:block; font-size:12px; color: var(--hint); font-weight: 500; margin-top:2px; }
+
+  .game {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin: 12px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  .game-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+  .icon {
+    width: 72px; height: 72px; border-radius: 18px; flex-shrink: 0;
+    object-fit: cover; background: #222;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .game-info { flex: 1; min-width: 0; }
+  .game-info h2 { font-size: 18px; margin-bottom: 4px; line-height: 1.2; }
+  .genre {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    color: var(--accent); background: rgba(255,122,0,0.16);
+    border: 1px solid rgba(255,122,0,0.35);
+    padding: 2px 8px; border-radius: 8px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .desc { font-size: 14px; color: var(--hint); line-height: 1.45; margin-bottom: 12px; }
+
+  .screens {
+    display: flex; gap: 8px; overflow-x: auto;
+    padding-bottom: 6px; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screens::-webkit-scrollbar { display: none; }
+  .screens img {
+    height: 220px; border-radius: 12px; flex-shrink: 0;
+    object-fit: cover; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+  }
+  .screens img:active { transform: scale(0.96); }
+
+  .play-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 14px; padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 6px 20px rgba(255,122,0,0.35);
+    color: #fff; text-decoration: none;
+    font-weight: 700; font-size: 15px;
+    transition: transform 0.15s;
+  }
+  .play-btn:active { transform: scale(0.96); }
+
+  .empty { text-align: center; padding: 80px 20px; color: var(--hint); font-size: 15px; line-height: 1.6; }
+  .empty .emoji { font-size: 48px; display: block; margin-bottom: 12px; opacity: 0.7; }
+
+  #lightbox {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.94);
+    align-items: center; justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s;
+  }
+  #lightbox.show { display: flex; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .credit {
+    text-align: center; font-size: 11px; color: var(--hint);
+    padding: 20px 0 10px; opacity: 0.7;
+  }
+  .credit a { color: var(--accent); text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  🎮 Мои игры
+  <small>обзоры и скриншоты</small>
+</header>
+
+<div id="app"></div>
+
+<div id="lightbox" onclick="this.classList.remove('show')">
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+if (tg.setHeaderColor) tg.setHeaderColor("#0f0c15");
+if (tg.setBackgroundColor) tg.setBackgroundColor("#0f0c15");
+if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+
+/* ============================================================
+   СПИСОК ИГР — РЕДАКТИРУЙ ЗДЕСЬ
+   Чтобы добавить новую игру — скопируй блок { ... } и вставь
+   после последнего, не забыв запятую перед ним.
+   Картинки клади в static/images/ с такими же именами.
+   ============================================================ */
+const GAMES = [
+  {
+    title: "Номерной Магнат Lite",
+    genre: "Симулятор",
+    description: "Крути номерные знаки, собирай редкие комбинации и продавай их за миллионы! Жирные, эпики, без флага и легенды — каждая прокрутка может принести состояние. Крафт, рамки, бусты удачи и жидкое стекло в интерфейсе. Начни с 50 000 ₽ и стань номерным магнатом.",
+    icon: "nomerki_icon.png",
+    screenshots: [
+      "nomerki_1.png",
+      "nomerki_2.png",
+      "nomerki_3.png"
+    ],
+    play_url: "https://t.me/NexsusStudio/111",
+    play_label: "Скачать в Telegram"
+  }
+  // {
+  //   title: "Название следующей игры",
+  //   genre: "Жанр",
+  //   description: "Описание...",
+  //   icon: "game2_icon.png",
+  //   screenshots: ["game2_1.png", "game2_2.png", "game2_3.png"],
+  //   play_url: "https://...",
+  //   play_label: "Скачать в Google Play"
+  // }
+];
+
+const IMG_BASE = "images/";
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (!GAMES.length) {
+    app.innerHTML = '<div class="empty"><span class="emoji">🎮</span>Пока нет игр<br><small>Скоро добавлю новые</small></div>';
+    return;
+  }
+  app.innerHTML = GAMES.map(g => {
+    const screens = (g.screenshots || []).map(s =>
+      `<img src="${IMG_BASE}${esc(s)}" loading="lazy" alt=""
+            onclick="openLightbox('${IMG_BASE}${esc(s)}')">`
+    ).join("");
+    return `
+      <div class="game">
+        <div class="game-head">
+          ${g.icon ? `<img class="icon" src="${IMG_BASE}${esc(g.icon)}" alt="">` : ""}
+          <div class="game-info">
+            <h2>${esc(g.title)}</h2>
+            ${g.genre ? `<span class="genre">${esc(g.genre)}</span>` : ""}
+          </div>
+        </div>
+        ${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}
+        ${screens ? `<div class="screens">${screens}</div>` : ""}
+        ${g.play_url ? `
+          <a class="play-btn" href="${esc(g.play_url)}" target="_blank" rel="noopener"
+             onclick="event.stopPropagation();">
+            ▶ ${esc(g.play_label || "Скачать")}
+          </a>` : ""}
+      </div>
+    `;
+  }).join("") + '<div class="credit">made by <a href="https://t.me/NexsusStudio" target="_blank">NexsusStudio</a></div>';
+}
+
+function openLightbox(src) {
+  document.getElementById("lightbox-img").src = src;
+  document.getElementById("lightbox").classList.add("show");
+}
+
+render();
+</script>
+</body>
+</html>
