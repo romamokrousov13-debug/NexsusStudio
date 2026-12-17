@@ -83,8 +83,20 @@
     color: #fff; text-decoration: none;
     font-weight: 700; font-size: 15px;
     transition: transform 0.15s;
+    border: none;
+    width: 100%;
+    font-family: inherit;
+    cursor: pointer;
   }
   .play-btn:active { transform: scale(0.96); }
+  .play-btn.disabled {
+    background: rgba(255,255,255,0.08);
+    color: var(--hint);
+    box-shadow: none;
+    border: 1px solid var(--border);
+    cursor: default;
+  }
+  .play-btn.disabled:active { transform: none; }
 
   .empty { text-align: center; padding: 80px 20px; color: var(--hint); font-size: 15px; line-height: 1.6; }
   .empty .emoji { font-size: 48px; display: block; margin-bottom: 12px; opacity: 0.7; }
@@ -130,13 +142,13 @@ if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 
 /* ============================================================
    СПИСОК ИГР — РЕДАКТИРУЙ ЗДЕСЬ
-   Чтобы добавить новую игру — скопируй блок { ... } и вставь
-   после последнего, не забыв запятую перед ним.
-   Картинки клади в static/images/ с такими же именами.
+   play_url: ссылка на скачивание (если её нет — не указывай или оставь пустой)
+   play_label: текст кнопки
+   play_disabled: true — кнопка неактивна (например, "Готовится обновление")
    ============================================================ */
 const GAMES = [
   {
-    title: "Номерной Магнат Lite",
+    title: "Номерки Lite",
     genre: "Симулятор",
     description: "Крути номерные знаки, собирай редкие комбинации и продавай их за миллионы! Жирные, эпики, без флага и легенды — каждая прокрутка может принести состояние. Крафт, рамки, бусты удачи и жидкое стекло в интерфейсе. Начни с 50 000 ₽ и стань номерным магнатом.",
     icon: "nomerki_icon.png",
@@ -147,16 +159,20 @@ const GAMES = [
     ],
     play_url: "https://t.me/NexsusStudio/111",
     play_label: "Скачать в Telegram"
+  },
+  {
+    title: "YouPhone Studio",
+    genre: "Симулятор",
+    description: "Создай собственный бренд смартфонов, проектируй модели от корпуса до камер, выбирай чипы, экраны и материалы. Проводи презентации, получай оценки прессы и соревнуйся в рейтинге с гигантами рынка. От бюджетника до ультрафлагмана — твоя студия, твои правила.",
+    icon: "youphone_icon.png",
+    screenshots: [
+      "youphone_1.png",
+      "youphone_2.png",
+      "youphone_3.png"
+    ],
+    play_disabled: true,
+    play_label: "⏳ Готовится обновление"
   }
-  // {
-  //   title: "Название следующей игры",
-  //   genre: "Жанр",
-  //   description: "Описание...",
-  //   icon: "game2_icon.png",
-  //   screenshots: ["game2_1.png", "game2_2.png", "game2_3.png"],
-  //   play_url: "https://...",
-  //   play_label: "Скачать в Google Play"
-  // }
 ];
 
 const IMG_BASE = "images/";
@@ -178,6 +194,19 @@ function render() {
       `<img src="${IMG_BASE}${esc(s)}" loading="lazy" alt=""
             onclick="openLightbox('${IMG_BASE}${esc(s)}')">`
     ).join("");
+
+    let btn = "";
+    if (g.play_disabled) {
+      btn = `<button class="play-btn disabled" disabled>
+               ⏳ ${esc(g.play_label || "Готовится обновление")}
+             </button>`;
+    } else if (g.play_url) {
+      btn = `<a class="play-btn" href="${esc(g.play_url)}" target="_blank" rel="noopener"
+               onclick="event.stopPropagation();">
+               ▶ ${esc(g.play_label || "Скачать")}
+             </a>`;
+    }
+
     return `
       <div class="game">
         <div class="game-head">
@@ -189,11 +218,7 @@ function render() {
         </div>
         ${g.description ? `<div class="desc">${esc(g.description)}</div>` : ""}
         ${screens ? `<div class="screens">${screens}</div>` : ""}
-        ${g.play_url ? `
-          <a class="play-btn" href="${esc(g.play_url)}" target="_blank" rel="noopener"
-             onclick="event.stopPropagation();">
-            ▶ ${esc(g.play_label || "Скачать")}
-          </a>` : ""}
+        ${btn}
       </div>
     `;
   }).join("") + '<div class="credit">made by <a href="https://t.me/NexsusStudio" target="_blank">NexsusStudio</a></div>';
